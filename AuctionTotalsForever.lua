@@ -1,6 +1,8 @@
 local events = CreateFrame("Frame")
 local bar, text
 
+local AH_CUT = 0.05 -- auction house consignment cut on sales
+
 local function Positive(value)
     return type(value) == "number" and value > 0 and value or nil
 end
@@ -23,7 +25,7 @@ local function Summarize(auctions)
         local amount = Positive(auction.buyoutAmount) or Positive(auction.bidAmount)
         if auction.status == Enum.AuctionStatus.Sold then
             soldCount = soldCount + 1
-            sold = sold + (amount or 0)
+            sold = sold + math.floor((amount or 0) * (1 - AH_CUT))
             if not amount then unknown = unknown + 1 end
         elseif auction.status == Enum.AuctionStatus.Active then
             activeCount = activeCount + 1
