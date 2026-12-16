@@ -3,6 +3,10 @@ local bar, text
 
 local AH_CUT = 0.05 -- auction house consignment cut on sales
 
+local function CutEnabled()
+    return AuctionTotalsForeverDB and AuctionTotalsForeverDB.applyCut
+end
+
 local function Positive(value)
     return type(value) == "number" and value > 0 and value or nil
 end
@@ -20,12 +24,13 @@ end
 local function Summarize(auctions)
     local sold, active = 0, 0
     local soldCount, activeCount, unknown = 0, 0, 0
+    local cut = CutEnabled() and AH_CUT or 0
     for _, auction in ipairs(auctions) do
         -- buyout is the full amount; fall back to bid
         local amount = Positive(auction.buyoutAmount) or Positive(auction.bidAmount)
         if auction.status == Enum.AuctionStatus.Sold then
             soldCount = soldCount + 1
-            sold = sold + math.floor((amount or 0) * (1 - AH_CUT))
+            sold = sold + math.floor((amount or 0) * (1 - cut))
             if not amount then unknown = unknown + 1 end
         elseif auction.status == Enum.AuctionStatus.Active then
             activeCount = activeCount + 1
@@ -69,6 +74,7 @@ local function Update()
 end
 
 local function Initialize()
+    AuctionTotalsForeverDB = AuctionTotalsForeverDB or {}
     if bar then return true end
     local frame = AuctionHouseFrame and AuctionHouseFrame.AuctionsFrame
     if not frame or not frame.CancelAuctionButton or not AuctionHouseFrame.MoneyFrameBorder then return false end
@@ -97,9 +103,16 @@ local function Initialize()
             GameTooltip:AddLine(" ")
             GameTooltip:AddLine("* " .. bar.unknown .. " auction(s) have no price yet, so they aren't counted.", 1, 0.65, 0, false)
         end
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine("Click to toggle the 5% AH cut (currently " .. (CutEnabled() and "|cff55ff77on|r" or "|cffff5555off|r") .. ").", 0.6, 0.6, 0.6, false)
         GameTooltip:Show()
     end)
     hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    hit:SetScript("OnMouseUp", function(self)
+        AuctionTotalsForeverDB.applyCut = not AuctionTotalsForeverDB.applyCut
+        Update()
+        self:GetScript("OnEnter")(self)
+    end)
     bar:Hide()
     frame:HookScript("OnShow", Update)
     hooksecurefunc(frame, "SetTab", Update)
